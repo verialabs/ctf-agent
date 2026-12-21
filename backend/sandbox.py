@@ -26,7 +26,7 @@ _count_lock = asyncio.Lock()
 _WARN_THRESHOLDS = {100, 200, 500}
 
 
-def configure_semaphore(max_concurrent: int = 50) -> None:
+def configure_semaphore(max_concurrent: int = 1) -> None:
     """Set the max concurrent container starts. Call once at startup."""
     global _start_semaphore
     _start_semaphore = asyncio.Semaphore(max_concurrent)
@@ -81,7 +81,7 @@ class DockerSandbox:
 
     image: str
     challenge_dir: str
-    memory_limit: str = "16g"
+    memory_limit: str = "2g"
     workspace_dir: str = ""
     _container: Any = field(default=None, repr=False)
     _docker: Any = field(default=None, repr=False)
@@ -107,7 +107,7 @@ class DockerSandbox:
             return 4 * 1024 * 1024 * 1024
 
     async def start(self) -> None:
-        sem = _start_semaphore or asyncio.Semaphore(50)
+        sem = _start_semaphore or asyncio.Semaphore(1)
         async with sem:
             self._docker = aiodocker.Docker()
 
@@ -132,11 +132,11 @@ class DockerSandbox:
                 "HostConfig": {
                     "Binds": binds,
                     "ExtraHosts": ["host.docker.internal:host-gateway"],
-                    "CapAdd": ["SYS_ADMIN", "SYS_PTRACE"],
-                    "SecurityOpt": ["seccomp=unconfined"],
-                    "Devices": [{"PathOnHost": "/dev/loop-control", "PathInContainer": "/dev/loop-control", "CgroupPermissions": "rwm"}],
+                    "CapDrop": ["ALL"],
+                    "CapAdd": ["SYS_PTRACE"],
+                    "SecurityOpt": ["no-new-privileges:true"],
                     "Memory": self._parse_memory_limit(),
-                    "NanoCpus": int(2 * 1e9),
+                    "NanoCpus": int(1 * 1e9),
                 },
             }
 
