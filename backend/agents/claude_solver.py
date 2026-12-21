@@ -69,7 +69,8 @@ class ClaudeSolver:
         self.sandbox = DockerSandbox(
             image=getattr(settings, "sandbox_image", "ctf-sandbox"),
             challenge_dir=challenge_dir,
-            memory_limit=getattr(settings, "container_memory_limit", "4g"),
+            memory_limit=getattr(settings, "container_memory_limit", "2g"),
+            cpu_limit=getattr(settings, "container_cpu_limit", 1.0),
         )
         self.loop_detector = LoopDetector()
         self.tracer = SolverTracer(meta.name, self.model_id)
@@ -100,7 +101,8 @@ class ClaudeSolver:
             "workspace at /challenge/workspace/. Do NOT use any paths outside /challenge/. "
             "All bash commands run inside the container via docker exec. "
             "Use bash for everything: cat/head to read files, tee/echo> to write, find/grep to search. "
-            "submit_flag 'FLAG' to submit. notify_coordinator 'MSG' to message the coordinator.\n\n"
+            "report_flag 'FLAG' to record a candidate (never submitted automatically). "
+            "notify_coordinator 'MSG' to message the coordinator.\n\n"
         )
         system_prompt = sandbox_preamble + build_prompt(
             self.meta, distfile_names, container_arch=container_arch,
@@ -144,23 +146,14 @@ class ClaudeSolver:
             if tool_name == "Bash":
                 command = tool_input.get("command", "")
 
-                # Intercept submit_flag commands — handle submission directly
+                # Intercept legacy submit_flag commands; record candidates without network submission.
                 flag_match = re.match(r"submit_flag\s+['\"]?(.+?)['\"]?\s*$", command.strip())
                 if flag_match:
                     flag_val = flag_match.group(1).strip()
-                    if self.no_submit:
-                        result_msg = f'DRY RUN — would submit "{flag_val}"'
-                    else:
-                        if self.submit_fn:
-                            display, confirmed = await self.submit_fn(flag_val)
-                        else:
-                            from backend.tools.core import do_submit_flag
-                            display, confirmed = await do_submit_flag(self.ctfd, self.meta.name, flag_val)
-                        result_msg = display
-                        if confirmed:
-                            self._confirmed = True
-                            self._flag = flag_val
-                            self.tracer.event("flag_confirmed", flag=flag_val, step=self._step_count)
+                    self._flag = flag_val
+                    self._confirmed = True
+                    result_msg = f"FLAG CANDIDATE RECORDED (NOT SUBMITTED): {flag_val}"
+                    self.tracer.event("flag_candidate", flag=flag_val, step=self._step_count)
                     # Rewrite to an echo so Bash returns the submission result
                     return {
                         "hookSpecificOutput": {
@@ -331,8 +324,7 @@ class ClaudeSolver:
                         if output.get("type") == "flag_found":
                             self._flag = output.get("flag")
                             self._findings = f"Flag found via {output.get('method', '?')}: {self._flag}"
-                            if self.no_submit:
-                                self._confirmed = True
+                            self._confirmed = True
 
             self.tracer.event("turn_complete", duration=round(time.monotonic() - t0, 1), cost=round(self._cost_usd, 4))
 
