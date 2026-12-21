@@ -139,27 +139,6 @@ class CTFdClient:
             raise RuntimeError(f'Challenge "{name}" not found in CTFd')
         return self._challenge_ids[name]
 
-    async def submit_flag(self, challenge_name: str, flag: str) -> SubmitResult:
-        challenge_id = await self.get_challenge_id(challenge_name)
-        resp = await self._post(
-            "/challenges/attempt",
-            {"challenge_id": challenge_id, "submission": flag},
-        )
-        status = resp.get("data", {}).get("status", "unknown")
-        message = resp.get("data", {}).get("message", "")
-
-        if status == "correct":
-            return SubmitResult("correct", message, f'CORRECT — "{flag}" accepted. {message}'.strip())
-        if status == "already_solved":
-            return SubmitResult(
-                "already_solved", message, f'ALREADY SOLVED — "{flag}" accepted. {message}'.strip()
-            )
-        if status == "incorrect":
-            return SubmitResult(
-                "incorrect", message, f'INCORRECT — "{flag}" rejected. {message}'.strip()
-            )
-        return SubmitResult("unknown", message, f"Unknown status: {status}")
-
     async def fetch_all_challenges(self) -> list[dict[str, Any]]:
         data = await self._get("/challenges?per_page=500")
         challenges = []
