@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import asyncio
 import logging
-import time
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
@@ -61,10 +60,7 @@ class ChallengeSwarm:
     findings: dict[str, str] = field(default_factory=dict)
     winner: SolverResult | None = None
     confirmed_flag: str | None = None
-    _flag_lock: asyncio.Lock = field(default_factory=asyncio.Lock)
-    _submit_count: dict[str, int] = field(default_factory=dict)  # per-model wrong submission count
-    _submitted_flags: set[str] = field(default_factory=set)  # dedup exact flags
-    _last_submit_time: dict[str, float] = field(default_factory=dict)  # per-model last submit timestamp
+    _submitted_flags: set[str] = field(default_factory=set)
     message_bus: ChallengeMessageBus = field(default_factory=ChallengeMessageBus)
 
     def _create_solver(self, model_spec: str):
@@ -148,9 +144,6 @@ class ChallengeSwarm:
             if model != exclude_model and finding:
                 parts.append(f"[{model}]: {finding}")
         return "\n\n".join(parts) if parts else "No sibling insights available yet."
-
-    # Escalating cooldowns after incorrect submissions (per model)
-    SUBMISSION_COOLDOWNS = [0, 30, 120, 300, 600]  # 0s, 30s, 2min, 5min, 10min
 
     async def try_submit_flag(self, flag: str, model_spec: str) -> tuple[str, bool]:
         """Compatibility callback: record a candidate without contacting CTFd."""
