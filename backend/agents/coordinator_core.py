@@ -86,7 +86,7 @@ async def do_spawn_swarm(deps: CoordinatorDeps, challenge_name: str) -> str:
         if result and result.status == FLAG_FOUND:
             deps.results[challenge_name] = {
                 "flag": result.flag,
-                "submit": "DRY RUN" if deps.no_submit else "confirmed by solver",
+                "submit": "manual — not submitted",
             }
 
     task = asyncio.create_task(_run_and_cleanup(), name=f"swarm-{challenge_name}")
@@ -102,13 +102,13 @@ async def do_check_swarm_status(deps: CoordinatorDeps, challenge_name: str) -> s
 
 
 async def do_submit_flag(deps: CoordinatorDeps, challenge_name: str, flag: str) -> str:
-    if deps.no_submit:
-        return f'DRY RUN — would submit "{flag.strip()}" for {challenge_name}'
-    try:
-        result = await deps.ctfd.submit_flag(challenge_name, flag)
-        return result.display
-    except Exception as e:
-        return f"submit_flag error: {e}"
+    """Record a candidate for the operator; automatic platform submission is disabled."""
+    candidate = flag.strip()
+    if not candidate:
+        return "Empty flag candidate — nothing recorded."
+    deps.results.setdefault(challenge_name, {})["flag_candidate"] = candidate
+    deps.results[challenge_name]["submit"] = "manual — not submitted"
+    return f"FLAG CANDIDATE RECORDED (NOT SUBMITTED) for {challenge_name}: {candidate}"
 
 
 async def do_kill_swarm(deps: CoordinatorDeps, challenge_name: str) -> str:
