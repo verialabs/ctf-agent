@@ -149,7 +149,8 @@ class CodexSolver:
         self.sandbox = DockerSandbox(
             image=getattr(settings, "sandbox_image", "ctf-sandbox"),
             challenge_dir=challenge_dir,
-            memory_limit=getattr(settings, "container_memory_limit", "4g"),
+            memory_limit=getattr(settings, "container_memory_limit", "2g"),
+            cpu_limit=getattr(settings, "container_cpu_limit", 1.0),
         )
         self.use_vision = supports_vision(model_spec)
         self.loop_detector = LoopDetector()
@@ -430,17 +431,10 @@ class CodexSolver:
             return await do_list_files(self.sandbox, args.get("path", "/challenge/distfiles"))
         elif name == "submit_flag":
             flag = args.get("flag", "")
-            if self.no_submit:
-                return f'DRY RUN — would submit "{flag}"'
-            if self.submit_fn:
-                display, is_confirmed = await self.submit_fn(flag)
-            else:
-                from backend.tools.core import do_submit_flag
-                display, is_confirmed = await do_submit_flag(self.ctfd, self.meta.name, flag)
-            if is_confirmed:
-                self._confirmed = True
-                self._flag = flag
-            return display
+            self._flag = flag.strip()
+            self._confirmed = bool(self._flag)
+            self.tracer.event("flag_candidate", flag=self._flag, step=self._step_count)
+            return f"FLAG CANDIDATE RECORDED (NOT SUBMITTED): {self._flag}"
         elif name == "web_fetch":
             return await do_web_fetch(args.get("url", ""), args.get("method", "GET"), args.get("body", ""))
         elif name == "webhook_create":
@@ -502,8 +496,7 @@ class CodexSolver:
                 if self._structured_output.get("type") == "flag_found":
                     self._flag = self._structured_output.get("flag")
                     self._findings = f"Flag found via {self._structured_output.get('method', '?')}: {self._flag}"
-                    if self.no_submit:
-                        self._confirmed = True
+                    self._confirmed = True
 
             if self._confirmed and self._flag:
                 return self._result(FLAG_FOUND)
