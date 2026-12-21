@@ -1,160 +1,88 @@
 # Maestro
 
-Autonomous CTF (Capture The Flag) solver that races multiple AI models against challenges in parallel. 
+Open-source multi-agent CTF solving platform, initially based on [Veria Labs' CTF Agent](https://github.com/verialabs/ctf-agent).
 
-This fork is being adapted incrementally. The initial configuration targets modest hardware (8 GB RAM): one Gemini solver, one active challenge, a 2 GB sandbox memory limit, and a 1 CPU limit. Gemini API free-tier access and quotas vary by account and region.
+Maestro is being adapted incrementally. This branch focuses on safe defaults for the maintainer's 8 GB RAM laptop, manual flag handling, and a reliable first Gemini solver path.
 
-Built by [Veria Labs](https://verialabs.com), founded by members of [.;,;.](https://ctftime.org/team/222911) (smiley), the [#1 US CTF team on CTFTime in 2024 and 2025](https://ctftime.org/stats/2024/US). We build AI agents that find and exploit real security vulnerabilities for large enterprises.
+## Current starter profile
 
-## Results
+- One default solver: `google/gemini-3-flash-preview`
+- One active challenge by default
+- Docker sandbox limit: 2 GB RAM and 1 CPU
+- Docker build parallelism capped at two jobs for native builds
+- Flags are reported as candidates and are **never submitted automatically**
+- Sandbox drops all Linux capabilities except `SYS_PTRACE` and `NET_RAW`; `no-new-privileges` is enabled
 
-| Competition | Challenges Solved | Result |
-|-------------|:-:|--------|
-| **BSidesSF 2026** | 52/52 (100%) | **1st place ($1,500)** |
+Gemini API access, model availability, and free-tier quotas depend on account, region, and Google's current policies. A free tier is not guaranteed.
 
-The agent solves challenges across all categories — pwn, rev, crypto, forensics, web, and misc.
+## Requirements
 
-## How It Works
+- Python 3.14+
+- [uv](https://docs.astral.sh/uv/)
+- Docker Engine
+- A Gemini API key for the default solver
+- A CTFd token if you want to retrieve challenges from a CTFd instance
 
-A **coordinator** LLM manages the competition while **solver swarms** attack individual challenges. Each swarm runs multiple models simultaneously — the first to find the flag wins.
-
-```
-                        +-----------------+
-                        |  CTFd Platform  |
-                        +--------+--------+
-                                 |
-                        +--------v--------+
-                        |  Poller (5s)    |
-                        +--------+--------+
-                                 |
-                        +--------v--------+
-                        | Coordinator LLM |
-                        | (Claude/Codex)  |
-                        +--------+--------+
-                                 |
-              +------------------+------------------+
-              |                  |                  |
-     +--------v--------+ +------v---------+ +------v---------+
-     | Swarm:          | | Swarm:         | | Swarm:         |
-     | challenge-1     | | challenge-2    | | challenge-N    |
-     |                 | |                | |                |
-     |  Opus (med)     | |  Opus (med)    | |                |
-     |  Opus (max)     | |  Opus (max)    | |     ...        |
-     |  GPT-5.4        | |  GPT-5.4       | |                |
-     |  GPT-5.4-mini   | |  GPT-5.4-mini  | |                |
-     |  GPT-5.3-codex  | |  GPT-5.3-codex | |                |
-     +--------+--------+ +--------+-------+ +----------------+
-              |                    |
-     +--------v--------+  +-------v--------+
-     | Docker Sandbox  |  | Docker Sandbox |
-     | (isolated)      |  | (isolated)     |
-     |                 |  |                |
-     | pwntools, r2,   |  | pwntools, r2,  |
-     | gdb, python...  |  | gdb, python... |
-     +-----------------+  +----------------+
-```
-
-Each solver runs in an isolated Docker container with CTF tools pre-installed. Solvers never give up — they keep trying different approaches until the flag is found.
-
-## Quick Start
+## Install
 
 ```bash
-# Install
 uv sync
-
-# Build sandbox image
-docker build -f sandbox/Dockerfile.sandbox -t ctf-sandbox .
-
-# Configure credentials
 cp .env.example .env
-# Add GEMINI_API_KEY and your CTFd read-access token
+```
 
-# First pull a challenge and ensure it has metadata.yml + distfiles/
-# Then run one Gemini solver against that local challenge.
+Add your `GEMINI_API_KEY` and CTFd settings to `.env`.
+
+## Build the sandbox image
+
+Run from the repository root:
+
+```bash
+docker build -f sandbox/Dockerfile.sandbox -t ctf-sandbox .
+```
+
+The image installs the CTF toolchain once. Each solver then receives its own isolated container and workspace.
+
+## First run: one challenge
+
+First pull a challenge into the local `challenges/` directory (or place a challenge there manually). The challenge directory must contain `metadata.yml` and, if applicable, a `distfiles/` directory.
+
+```bash
 uv run ctf-solve \
   --ctfd-url https://ctf.example.com \
-  --ctfd-token ctfd_your_token \
-  --challenge challenges/<challenge-slug> \
+  --ctfd-token YOUR_CTFD_TOKEN \
+  --challenge challenges/CHALLENGE_SLUG \
   --models google/gemini-3-flash-preview \
   --no-submit \
   -v
 ```
 
-## Coordinator Backends
+The solver reports a flag candidate in its output. Verify and submit it yourself on the CTF platform.
 
-The full competition coordinator currently uses Claude Agent SDK or Codex App Server. Gemini is supported as a solver, not yet as a coordinator backend. With no Claude/Codex access, start with the single-challenge CLI workflow above.
+## Coordinator limitation
 
-```bash
-# Claude SDK coordinator (default)
-uv run ctf-solve --coordinator claude ...
-
-# Codex coordinator (GPT-5.4 via JSON-RPC)
-uv run ctf-solve --coordinator codex ...
-```
-
-## Solver Models
-
-Default model lineup (configurable in `backend/models.py`):
-
-| Model | Provider | Notes |
-|-------|----------|-------|
-| Claude Opus 4.6 (medium) | Claude SDK | Balanced speed/quality |
-| Claude Opus 4.6 (max) | Claude SDK | Deep reasoning |
-| GPT-5.4 | Codex | Best overall solver |
-| GPT-5.4-mini | Codex | Fast, good for easy challenges |
-| GPT-5.3-codex | Codex | Reasoning model (xhigh effort) |
-
-## Sandbox Tooling
-
-Each solver gets an isolated Docker container pre-loaded with CTF tools:
-
-| Category | Tools |
-|----------|-------|
-| **Binary** | radare2, GDB, objdump, binwalk, strings, readelf |
-| **Pwn** | pwntools, ROPgadget, angr, unicorn, capstone |
-| **Crypto** | SageMath, RsaCtfTool, z3, gmpy2, pycryptodome, cado-nfs |
-| **Forensics** | volatility3, Sleuthkit (mmls/fls/icat), foremost, exiftool |
-| **Stego** | steghide, stegseek, zsteg, ImageMagick, tesseract OCR |
-| **Web** | curl, nmap, Python requests, flask |
-| **Misc** | ffmpeg, sox, Pillow, numpy, scipy, PyTorch, podman |
-
-## Features
-
-- **Multi-model racing** — optional; the safe default starts with one solver
-- **Auto-spawn** — new challenges detected and attacked automatically
-- **Coordinator LLM** — reads solver traces, crafts targeted technical guidance
-- **Cross-solver insights** — findings shared between models via message bus
-- **Docker sandboxes** — isolated containers with CTF tooling and conservative resource limits
-- **Manual flag submission** — agents only report candidates; Maestro never submits flags automatically
-- **Operator messaging** — send hints to running solvers mid-competition
+The existing full-competition coordinator currently uses Claude Agent SDK or Codex App Server. Gemini is supported as a solver, **not yet as a coordinator backend**. Without Claude/Codex CLI access, use the single-challenge workflow above for now. A provider-neutral Python coordinator is a planned Maestro adaptation.
 
 ## Configuration
 
-Copy `.env.example` to `.env` and fill in your keys:
-
-```bash
-cp .env.example .env
-```
+Environment variables are loaded from `.env`. Important settings:
 
 ```env
+GEMINI_API_KEY=
 CTFD_URL=https://ctf.example.com
-CTFD_TOKEN=ctfd_your_token
-ANTHROPIC_API_KEY=sk-ant-...
-OPENAI_API_KEY=sk-...
-GEMINI_API_KEY=...
+CTFD_TOKEN=
+MAX_CONCURRENT_CHALLENGES=1
+CONTAINER_MEMORY_LIMIT=2g
+CONTAINER_CPU_LIMIT=1.0
 ```
 
-All settings can also be passed as environment variables or CLI flags.
+You can override the solver model with repeated `--models` options. Increasing concurrency or sandbox limits on an 8 GB machine can cause memory pressure; change these only after testing.
 
-## Requirements
+## Project direction
 
-- Python 3.14+
-- Docker
-- A Google Gemini API key for the default solver (free-tier availability varies)
-- Claude/Codex CLI only if you explicitly choose those solver/coordinator backends
-- `codex` CLI (for Codex solver/coordinator)
-- `claude` CLI (bundled with claude-agent-sdk)
+Planned work includes specialist agents (Web, Crypto, Forensics, OSINT, Reverse, Pwn, Misc, Stego, Network), a reusable CTF skills catalogue, persistent Failure Ledger, evidence-backed reports (`result.json`, `readmectf.md`, artifacts), and additional challenge-platform connectors.
 
-## Acknowledgements
+The first implementation pass does not yet deliver all of these features.
 
-- [es3n1n/Eruditus](https://github.com/es3n1n/Eruditus) — CTFd interaction and HTML helpers in `pull_challenges.py`
+## License
+
+This fork retains the upstream MIT license and notices. See [LICENSE](LICENSE).
