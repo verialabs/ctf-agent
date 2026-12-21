@@ -245,9 +245,8 @@ class Solver:
             if isinstance(output, FlagFound):
                 self._flag = output.flag
                 self._findings = f"Flag found via {output.method}: {output.flag}"
-                # In dry-run mode, structured output is sufficient (can't verify via CTFd)
-                if self.deps.no_submit:
-                    self._confirmed = True
+                # Flags are candidates for manual verification; never submit to CTFd.
+                self._confirmed = True
             # A model-reported flag is a candidate, never a CTFd submission.
             # CTFd confirmation is intentionally not required because submission is manual.
             if self.deps.confirmed_flag:
