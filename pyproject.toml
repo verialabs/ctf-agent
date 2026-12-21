@@ -1,7 +1,7 @@
 [project]
-name = "ctf-agent-two"
+name = "maestro-ctf"
 version = "0.1.0"
-description = "CTF agent v2 — multi-model solver swarm"
+description = "Maestro — open-source multi-agent CTF solving platform"
 requires-python = ">=3.14"
 dependencies = [
     "pydantic-ai[bedrock,openai,google]",
@@ -20,6 +20,7 @@ dependencies = [
 ]
 
 [project.scripts]
+maestro = "backend.cli:main"
 ctf-solve = "backend.cli:main"
 ctf-msg = "backend.cli:msg"
 
