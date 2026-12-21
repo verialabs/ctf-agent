@@ -131,7 +131,8 @@ class Solver:
         self.sandbox = sandbox or DockerSandbox(
             image=getattr(settings, "sandbox_image", "ctf-sandbox"),
             challenge_dir=challenge_dir,
-            memory_limit=getattr(settings, "container_memory_limit", "4g"),
+            memory_limit=getattr(settings, "container_memory_limit", "2g"),
+            cpu_limit=getattr(settings, "container_cpu_limit", 1.0),
         )
         self.use_vision = supports_vision(model_spec)
         self.deps = SolverDeps(
@@ -247,7 +248,8 @@ class Solver:
                 # In dry-run mode, structured output is sufficient (can't verify via CTFd)
                 if self.deps.no_submit:
                     self._confirmed = True
-            # CTFd confirmation always counts (the primary path when not in dry-run)
+            # A model-reported flag is a candidate, never a CTFd submission.
+            # CTFd confirmation is intentionally not required because submission is manual.
             if self.deps.confirmed_flag:
                 self._confirmed = True
                 self._flag = self._flag or self.deps.confirmed_flag
