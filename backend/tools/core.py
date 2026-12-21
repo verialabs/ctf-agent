@@ -74,17 +74,11 @@ async def do_list_files(sandbox, path: str = "/challenge/distfiles") -> str:
 
 
 async def do_submit_flag(ctfd, challenge_name: str, flag: str) -> tuple[str, bool]:
-    """Submit a flag. Returns (display_message, is_confirmed)."""
-    flag = flag.strip()
-    if not flag:
-        return "Empty flag — nothing to submit.", False
-
-    try:
-        result = await ctfd.submit_flag(challenge_name, flag)
-        is_confirmed = result.status in ("correct", "already_solved")
-        return result.display, is_confirmed
-    except Exception as e:
-        return f"submit_flag error: {e}", False
+    """Compatibility shim: record a candidate, never submit it to a platform."""
+    candidate = flag.strip()
+    if not candidate:
+        return "Empty flag candidate — nothing recorded.", False
+    return f"FLAG CANDIDATE RECORDED (NOT SUBMITTED) for {challenge_name}: {candidate}", False
 
 
 def _is_internal_url(url: str) -> bool:
