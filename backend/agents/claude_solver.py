@@ -101,7 +101,7 @@ class ClaudeSolver:
             "workspace at /challenge/workspace/. Do NOT use any paths outside /challenge/. "
             "All bash commands run inside the container via docker exec. "
             "Use bash for everything: cat/head to read files, tee/echo> to write, find/grep to search. "
-            "report_flag 'FLAG' to record a candidate (never submitted automatically). "
+            "submit_flag 'FLAG' to record a candidate (never submitted automatically). "
             "notify_coordinator 'MSG' to message the coordinator.\n\n"
         )
         system_prompt = sandbox_preamble + build_prompt(
