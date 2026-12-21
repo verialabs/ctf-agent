@@ -69,16 +69,20 @@ docker build -f sandbox/Dockerfile.sandbox -t ctf-sandbox .
 cp .env.example .env
 # Add GEMINI_API_KEY and your CTFd read-access token
 
-# Run against a CTFd instance
+# First pull a challenge and ensure it has metadata.yml + distfiles/
+# Then run one Gemini solver against that local challenge.
 uv run ctf-solve \
   --ctfd-url https://ctf.example.com \
   --ctfd-token ctfd_your_token \
-  --challenges-dir challenges \
-  --max-challenges 1 \
+  --challenge challenges/<challenge-slug> \
+  --models google/gemini-3-flash-preview \
+  --no-submit \
   -v
 ```
 
 ## Coordinator Backends
+
+The full competition coordinator currently uses Claude Agent SDK or Codex App Server. Gemini is supported as a solver, not yet as a coordinator backend. With no Claude/Codex access, start with the single-challenge CLI workflow above.
 
 ```bash
 # Claude SDK coordinator (default)
