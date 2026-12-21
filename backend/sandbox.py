@@ -82,6 +82,7 @@ class DockerSandbox:
     image: str
     challenge_dir: str
     memory_limit: str = "2g"
+    cpu_limit: float = 1.0
     workspace_dir: str = ""
     _container: Any = field(default=None, repr=False)
     _docker: Any = field(default=None, repr=False)
@@ -136,7 +137,7 @@ class DockerSandbox:
                     "CapAdd": ["SYS_PTRACE"],
                     "SecurityOpt": ["no-new-privileges:true"],
                     "Memory": self._parse_memory_limit(),
-                    "NanoCpus": int(1 * 1e9),
+                    "NanoCpus": int(self.cpu_limit * 1e9),
                 },
             }
 
