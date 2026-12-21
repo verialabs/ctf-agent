@@ -1,6 +1,8 @@
-# CTF Agent
+# Maestro
 
-Autonomous CTF (Capture The Flag) solver that races multiple AI models against challenges in parallel. Built in a weekend, we used it to solve all 52/52 challenges and win **1st place at BSidesSF 2026 CTF**.
+Autonomous CTF (Capture The Flag) solver that races multiple AI models against challenges in parallel. 
+
+This fork is being adapted incrementally. The initial configuration targets modest hardware (8 GB RAM): one Gemini solver, one active challenge, a 2 GB sandbox memory limit, and a 1 CPU limit. Gemini API free-tier access and quotas vary by account and region.
 
 Built by [Veria Labs](https://verialabs.com), founded by members of [.;,;.](https://ctftime.org/team/222911) (smiley), the [#1 US CTF team on CTFTime in 2024 and 2025](https://ctftime.org/stats/2024/US). We build AI agents that find and exploit real security vulnerabilities for large enterprises.
 
@@ -65,14 +67,14 @@ docker build -f sandbox/Dockerfile.sandbox -t ctf-sandbox .
 
 # Configure credentials
 cp .env.example .env
-# Edit .env with your API keys and CTFd token
+# Add GEMINI_API_KEY and your CTFd read-access token
 
 # Run against a CTFd instance
 uv run ctf-solve \
   --ctfd-url https://ctf.example.com \
   --ctfd-token ctfd_your_token \
   --challenges-dir challenges \
-  --max-challenges 10 \
+  --max-challenges 1 \
   -v
 ```
 
@@ -114,11 +116,12 @@ Each solver gets an isolated Docker container pre-loaded with CTF tools:
 
 ## Features
 
-- **Multi-model racing** — multiple AI models attack each challenge simultaneously
+- **Multi-model racing** — optional; the safe default starts with one solver
 - **Auto-spawn** — new challenges detected and attacked automatically
 - **Coordinator LLM** — reads solver traces, crafts targeted technical guidance
 - **Cross-solver insights** — findings shared between models via message bus
-- **Docker sandboxes** — isolated containers with full CTF tooling
+- **Docker sandboxes** — isolated containers with CTF tooling and conservative resource limits
+- **Manual flag submission** — agents only report candidates; Maestro never submits flags automatically
 - **Operator messaging** — send hints to running solvers mid-competition
 
 ## Configuration
@@ -143,7 +146,8 @@ All settings can also be passed as environment variables or CLI flags.
 
 - Python 3.14+
 - Docker
-- API keys for at least one provider (Anthropic, OpenAI, Google)
+- A Google Gemini API key for the default solver (free-tier availability varies)
+- Claude/Codex CLI only if you explicitly choose those solver/coordinator backends
 - `codex` CLI (for Codex solver/coordinator)
 - `claude` CLI (bundled with claude-agent-sdk)
 
