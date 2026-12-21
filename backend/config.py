@@ -26,8 +26,9 @@ class Settings(BaseSettings):
 
     # Infra
     sandbox_image: str = "ctf-sandbox"
-    max_concurrent_challenges: int = 10
+    max_concurrent_challenges: int = 1
     max_attempts_per_challenge: int = 3
-    container_memory_limit: str = "16g"
+    container_memory_limit: str = "2g"
+    container_cpu_limit: float = 1.0
 
     model_config = {"env_file": ".env", "env_file_encoding": "utf-8", "extra": "ignore"}
