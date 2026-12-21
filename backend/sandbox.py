@@ -134,7 +134,7 @@ class DockerSandbox:
                     "Binds": binds,
                     "ExtraHosts": ["host.docker.internal:host-gateway"],
                     "CapDrop": ["ALL"],
-                    "CapAdd": ["SYS_PTRACE"],
+                    "CapAdd": ["SYS_PTRACE", "NET_RAW"],
                     "SecurityOpt": ["no-new-privileges:true"],
                     "Memory": self._parse_memory_limit(),
                     "NanoCpus": int(self.cpu_limit * 1e9),
