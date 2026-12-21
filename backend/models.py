@@ -18,12 +18,10 @@ if TYPE_CHECKING:
     from backend.config import Settings
 
 # Default model specs — claude-sdk and codex providers use the new solver backends
+# Start with one API-backed model; users can add providers with --models.
+# Gemini API access and free-tier quotas depend on account and region.
 DEFAULT_MODELS: list[str] = [
-    "claude-sdk/claude-opus-4-6/medium",
-    "claude-sdk/claude-opus-4-6/max",
-    "codex/gpt-5.4",
-    "codex/gpt-5.4-mini",
-    "codex/gpt-5.3-codex",
+    "google/gemini-3-flash-preview",
 ]
 
 # Context window sizes (tokens)
