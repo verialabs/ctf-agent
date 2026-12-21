@@ -5,6 +5,7 @@ FROM ubuntu:22.04
 
 ENV DEBIAN_FRONTEND=noninteractive
 ENV TERM=xterm
+ENV BUILD_JOBS=2
 
 # ── System packages ───────────────────────────────────────────────────────────
 RUN apt-get update && apt-get install -y \
@@ -67,7 +68,7 @@ RUN git clone --depth=1 https://github.com/radareorg/radare2 /tmp/r2 \
 RUN git clone --depth=1 https://github.com/keeganryan/flatter /tmp/flatter \
     && cmake -S /tmp/flatter -B /tmp/flatter/build \
         -DCMAKE_BUILD_TYPE=Release \
-    && cmake --build /tmp/flatter/build -j$(nproc) \
+    && cmake --build /tmp/flatter/build -j${BUILD_JOBS} \
     && cmake --install /tmp/flatter/build \
     && ldconfig \
     && rm -rf /tmp/flatter
@@ -122,7 +123,7 @@ RUN git clone --depth=1 https://github.com/RsaCtfTool/RsaCtfTool /opt/RsaCtfTool
 
 # ── CADO-NFS (Number Field Sieve — large integer factoring + DLP) ─────────────
 RUN git clone --depth=1 https://gitlab.inria.fr/cado-nfs/cado-nfs.git /opt/cado-nfs \
-    && cd /opt/cado-nfs && make -j$(nproc)
+    && cd /opt/cado-nfs && make -j${BUILD_JOBS}
 RUN printf '#!/bin/bash\n\
 BUILD_PARENT=/opt/cado-nfs/build\n\
 H=$(hostname)\n\
